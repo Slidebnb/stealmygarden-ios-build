@@ -1,0 +1,39 @@
+diff --git a/drivers/apple_embedded/display_server_apple_embedded.h b/drivers/apple_embedded/display_server_apple_embedded.h
+index f8efc73..a100e47 100644
+--- a/drivers/apple_embedded/display_server_apple_embedded.h
++++ b/drivers/apple_embedded/display_server_apple_embedded.h
+@@ -235,6 +235,10 @@ public:
+ 	virtual int virtual_keyboard_get_height() const override;
+ 	virtual bool has_hardware_keyboard() const override;
+ 
++	virtual int accessibility_should_increase_contrast() const override;
++	virtual int accessibility_should_reduce_animation() const override;
++	virtual int accessibility_should_reduce_transparency() const override;
++
+ 	virtual void clipboard_set(const String &p_text) override;
+ 	virtual String clipboard_get() const override;
+ 
+diff --git a/drivers/apple_embedded/display_server_apple_embedded.mm b/drivers/apple_embedded/display_server_apple_embedded.mm
+index fc116e4..ce1686d 100644
+--- a/drivers/apple_embedded/display_server_apple_embedded.mm
++++ b/drivers/apple_embedded/display_server_apple_embedded.mm
+@@ -785,6 +785,19 @@ bool DisplayServerAppleEmbedded::has_hardware_keyboard() const {
+ 	}
+ }
+ 
++// iOS answers these questions itself (Settings > Accessibility). 1 = yes, 0 = no.
++int DisplayServerAppleEmbedded::accessibility_should_increase_contrast() const {
++	return UIAccessibilityDarkerSystemColorsEnabled() ? 1 : 0;
++}
++
++int DisplayServerAppleEmbedded::accessibility_should_reduce_animation() const {
++	return UIAccessibilityIsReduceMotionEnabled() ? 1 : 0;
++}
++
++int DisplayServerAppleEmbedded::accessibility_should_reduce_transparency() const {
++	return UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0;
++}
++
+ void DisplayServerAppleEmbedded::clipboard_set(const String &p_text) {
+ 	[UIPasteboard generalPasteboard].string = [NSString stringWithUTF8String:p_text.utf8().get_data()];
+ }
