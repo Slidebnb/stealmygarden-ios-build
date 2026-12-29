@@ -1,0 +1,35 @@
+# Baut die iPhone-Fassung der Engine (Godot + Voxel-Baustein) auf einem Mac von GitHub.
+# Liegt in einem ÖFFENTLICHEN Repository ohne Spielcode: Dort kosten Mac-Minuten nichts.
+# Ergebnis: Release "engine" mit godot_ios_voxel.zip. Geht etwas schief, liegt das Ende des Protokolls im Release "protokoll".
+name: iPhone-Engine
+on:
+  workflow_dispatch:
+  push:
+    paths: ["engine_bauen.sh", "bewegung_reduzieren.patch", ".github/workflows/engine.yml"]
+permissions:
+  contents: write
+jobs:
+  engine:
+    runs-on: macos-26
+    timeout-minutes: 330
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install scons
+      - run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      - name: Engine bauen
+        shell: bash
+        run: bash engine_bauen.sh "$RUNNER_TEMP/engine" 2>&1 | tee "$RUNNER_TEMP/engine.log" | grep -vE "^\[ *[0-9]+%\]|^Compiling |^Linking |^Ranlib |^Generating " || true; test -f "$RUNNER_TEMP/engine/godot_ios_voxel.zip"
+      - name: Ergebnis ablegen
+        shell: bash
+        run: |
+          gh release view engine >/dev/null 2>&1 || gh release create engine --title "iPhone-Engine (Godot 4.7.2 + Voxel 1.7)" --notes "Export-Vorlage fürs iPhone. Godot (MIT), Zylann Voxel Tools (MIT), MoltenVK (Apache 2.0). Kein Spielinhalt."
+          gh release upload engine "$RUNNER_TEMP/engine/godot_ios_voxel.zip" --clobber
+      - name: Protokoll bei Fehler
+        if: failure()
+        shell: bash
+        run: |
+          tail -n 300 "$RUNNER_TEMP/engine.log" > engine-fehler.txt || echo "kein Protokoll" > engine-fehler.txt
+          gh release view protokoll >/dev/null 2>&1 || gh release create protokoll --title "Protokolle" --notes "Ende des Protokolls, wenn ein Bau scheitert."
+          gh release upload protokoll engine-fehler.txt --clobber

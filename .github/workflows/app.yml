@@ -1,0 +1,33 @@
+# Baut eine UNSIGNIERTE Probe-App (.ipa) ohne Spielinhalt: nur Engine und ein leeres Projekt.
+# Das echte Spiel (die .pck-Datei) kommt erst am eigenen PC hinein, es verlässt ihn nie.
+# Ergebnis: Release "app". Geht etwas schief, liegt das Ende des Protokolls im Release "protokoll".
+name: iPhone-App (Probe)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["app/**", ".github/workflows/app.yml"]
+permissions:
+  contents: write
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: App bauen
+        shell: bash
+        run: bash app/app_probe.sh 2>&1 | tee "$RUNNER_TEMP/app.log"
+      - name: Ergebnis ablegen
+        shell: bash
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Probe-App (unsigniert, ohne Spielinhalt)" --notes "Nur Engine und leeres Projekt. Läuft so auf keinem Gerät: Sie muss erst mit einer Apple-ID unterschrieben werden."
+          gh release upload app "$RUNNER_TEMP"/app/*.ipa "$RUNNER_TEMP/app/inhalt.txt" --clobber
+      - name: Protokoll bei Fehler
+        if: failure()
+        shell: bash
+        run: |
+          tail -n 400 "$RUNNER_TEMP/app.log" > app-fehler.txt || echo "kein Protokoll" > app-fehler.txt
+          gh release view protokoll >/dev/null 2>&1 || gh release create protokoll --title "Protokolle" --notes "Ende des Protokolls, wenn ein Bau scheitert."
+          gh release upload protokoll app-fehler.txt --clobber
