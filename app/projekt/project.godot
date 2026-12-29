@@ -1,0 +1,20 @@
+; Leeres Projekt für die Probe-App. Der Spielinhalt (die .pck-Datei) wird erst am eigenen PC eingesetzt.
+config_version=5
+
+[application]
+
+config/name="Steal My Garden"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://symbol.png"
+
+[display]
+
+window/size/viewport_width=1170
+window/size/viewport_height=540
+window/handheld/orientation=4
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
